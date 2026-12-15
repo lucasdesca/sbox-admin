@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-bright: var(--brand-bright);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-glass: var(--glass);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-faint: var(--faint);
+  --color-chart-cpu: var(--chart-cpu);
+  --color-chart-memory: var(--chart-memory);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --animate-pulse-dot: pulse-dot 2s ease-out infinite;
+  --animate-progress-slide: progress-slide 1.6s ease-in-out infinite;
+
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+    100% { box-shadow: 0 0 0 7px transparent; }
+  }
+
+  @keyframes progress-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+}
+
+/* One theme, built on the s&box home page: its blue, its glass, its white and navy controls. */
+:root {
+  color-scheme: dark;
+  --brand: #0676ee;
+  --brand-bright: #5bb8ff;
+  --success: #5fdc6f;
+  --warning: #ffb020;
+  --gold: #ffbd32;
+  --danger: #ff8fa5;
+  --faint: #8494ba;
+  /* The translucent blue of the s&box navigation bar. */
+  --glass: rgb(0 44 130 / 0.38);
+  /* Navy fields and buttons, as the search box of the s&box site. */
+  --control: #1b2738;
+  --control-hover: #243349;
+
+  --background: #020d2c;
+  --foreground: #ffffff;
+  --card: rgb(3 30 92 / 0.72);
+  --card-foreground: #ffffff;
+  --popover: #06215c;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #1059d2;
+  --secondary: rgb(0 41 128 / 0.48);
+  --secondary-foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.07);
+  --muted-foreground: #b7c2de;
+  --accent: rgb(255 255 255 / 0.1);
+  --accent-foreground: #ffffff;
+  --destructive: #b72d4f;
+  --border: rgb(255 255 255 / 0.1);
+  --input: #52627a;
+  --ring: #5bb8ff;
+  --chart-cpu: #5bb8ff;
+  --chart-memory: #ffffff;
+  --chart-violet: #a58cff;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 13.5px;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 60%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+  }
+}
+
+@layer utilities {
+  /* Tiny bold uppercase label, as on the s&box home ("RUNS ON"). */
+  .eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.14em] text-white/70;
+  }
+  /* A surface in the s&box navigation bar's glass. */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+  }
+  /* The panel's card: translucent navy over the scene. */
+  .surface {
+    @apply rounded-xl border bg-card shadow-[0_10px_30px_-12px_rgb(2_8_30/0.7)];
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

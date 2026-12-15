@@ -1,0 +1,47 @@
+# Builds the Linux installer, the Windows zip and their checksums, and attaches them to a GitHub release when a version
+# tag is pushed.
+# The install steps in the README and the panel's own update download them from releases/latest.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Check the tag matches package.json
+        run: |
+          want="v$(node -p "require('./package.json').version")"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "tag $GITHUB_REF_NAME but package.json says $want"; exit 1; }
+
+      - name: Check syntax
+        run: |
+          for f in src/*.js scripts/*.mjs; do node --check "$f"; done
+          bash -n scripts/install.template.sh
+
+      - name: Install the web UI's dependencies
+        run: npm ci --prefix web
+
+      - name: Lint the web UI
+        run: npm run lint
+
+      - name: Build the web UI, the Linux installer and the Windows zip
+        run: npm run build
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/install.sh dist/sbox-admin-windows.zip dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes
