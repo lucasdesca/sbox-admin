@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in sboxAdmin does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a server's Restarts page
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: sboxAdmin version
+      description: Shown at the bottom of the panel's sidebar.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Panel log
+      description: The lines around the problem, from `sudo sbox-admin logs` (Linux) or `data\panel.log` (Windows). Remove anything private first.
+      render: text
