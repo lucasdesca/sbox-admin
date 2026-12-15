@@ -1,0 +1,36 @@
+# Checks every push and pull request: syntax, lint, and that the web UI and the release files build.
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Check syntax
+        run: |
+          for f in src/*.js scripts/*.mjs; do node --check "$f"; done
+          bash -n scripts/install.template.sh
+
+      - name: Install the web UI's dependencies
+        run: npm ci --prefix web
+
+      - name: Lint the web UI
+        run: npm run lint
+
+      - name: Build the web UI and the release files
+        run: npm run build
