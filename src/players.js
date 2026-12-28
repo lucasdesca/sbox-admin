@@ -4,8 +4,8 @@ import { writeText } from './store.js';
 
 /**
  * Who plays on a server, read from what the server prints: the engine writes a line when a player is in, when one
- * leaves and when it refuses one at connection. The leave line gives no reason, so a session ends as "left" unless
- * the panel knows better: the server was being stopped or restarted, or it crashed.
+ * leaves and when it refuses one at connection. A session ends as "left" unless the panel knows better: the server
+ * was being stopped or restarted, or it crashed.
  * Kept 30 days as JSON lines, one file per server.
  */
 const KEEP_MS = 30 * 86_400_000;
@@ -15,7 +15,8 @@ const COMPACT_AFTER = 2000; // lines written since the file was last cleaned
 const LINE = /^\d\d:\d\d:\d\d .{8} (.*)$/;
 // The name is whatever the player chose: the Steam ID taken is always the last one before the fixed words.
 const JOINED = /^(.*) \[(\d+)\] is connected$/;
-const LEFT = /^(.*) \[(\d+)\] disconnected$/;
+// Engines from December 2026 on add why: "disconnected: closed by them, Disconnect (1000)".
+const LEFT = /^(.*) \[(\d+)\] disconnected(?:: .*)?$/;
 const REFUSED = /^(?:Kicked|Kicking) (.*) \[(\d+)\] (?:- )?(.+)$/;
 
 const pathOf = (serverId) => file('players', `${serverId}.jsonl`);
