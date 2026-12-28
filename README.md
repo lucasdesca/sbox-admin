@@ -146,7 +146,7 @@ panel:
 - Linux: the panel and the servers run as the `sbox` user, not root. Two root actions are allowed to it (sudoers
   rules): `/usr/sbin/reboot`, for machine reboots, and starting `sbox-admin-update.service`, which installs the
   latest release.
-- Updates: the panel asks GitHub for the latest release every 6 hours. An update is downloaded from that release
+- Updates: the panel asks GitHub for the latest release every 5 minutes. An update is downloaded from that release
   and checked against its `SHA256SUMS` before anything is replaced. While it installs, the panel restarts: servers
   are stopped cleanly and those set to start with the machine come back.
 - Windows: the panel and the servers run with the account that started them, without administrator rights.

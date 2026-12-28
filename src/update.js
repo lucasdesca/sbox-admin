@@ -12,7 +12,8 @@ import * as windows from './update-windows.js';
 
 /** Where the latest release is described, in the format of GitHub's API. Another address serves the releases of a fork. */
 const RELEASES = process.env.SBOXADMIN_RELEASES || 'https://api.github.com/repos/lucasdesca/sbox-admin/releases/latest';
-const CHECK_MS = 6 * 3600_000;
+/** GitHub answers 60 requests an hour per address, shared by every panel behind it. */
+const CHECK_MS = 5 * 60_000;
 /** Linux: the root service the installer sets up, which downloads and runs the latest installer. */
 const UPDATE_UNIT = 'sbox-admin-update.service';
 /** Windows: why the last update was not put in place, kept for the panel that starts after it. */
@@ -176,7 +177,17 @@ export function startUpdates(stop) {
   } catch {
     // the last update went through, or there was none
   }
-  const check = () => checkForUpdate().catch((e) => console.error('update check:', e.message));
+  // The same failure is logged once, not at every check.
+  let failure = null;
+  const check = async () => {
+    try {
+      await checkForUpdate();
+      failure = null;
+    } catch (e) {
+      if (e.message !== failure) console.error('update check:', e.message);
+      failure = e.message;
+    }
+  };
   setTimeout(check, 15_000).unref();
   setInterval(check, CHECK_MS).unref();
 }
