@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -34,11 +34,13 @@ function SettingsForm({ config, onSaved }: { config: ServerConfig; onSaved: () =
   })
   const [ports, setPorts] = useState({ port: String(config.port), queryPort: String(config.queryPort) })
   const [flags, setFlags] = useState<Record<FlagKey, boolean>>({ autostart: config.autostart, autoRestart: config.autoRestart, updateOnStart: config.updateOnStart })
-  const [args, setArgs] = useState(() => toRows(config.args))
+  const [args, setArgs] = useState(() => toRows(config))
   // The saved token is never shown: typing replaces it, "Remove" clears it.
   const [gslt, setGslt] = useState('')
   const [removeGslt, setRemoveGslt] = useState(false)
   const { busy, run } = useAction()
+  // Set by the Overview's notice about missing arguments.
+  const toMissing = useLocation().state?.toMissing === true
 
   const input = (key: TextKey, id: string, props: React.ComponentProps<typeof Input> = {}) => (
     <Input id={id} value={text[key]} onChange={(e) => setText({ ...text, [key]: e.target.value })} disabled={!editable} {...props} />
@@ -115,7 +117,7 @@ function SettingsForm({ config, onSaved }: { config: ServerConfig; onSaved: () =
         </FieldGroup>
 
         <FieldGroup title="Launch" wide>
-          <LaunchArgs serverId={config.id} rows={args} onChange={setArgs} disabled={!editable} />
+          <LaunchArgs serverId={config.id} rows={args} onChange={setArgs} disabled={!editable} templateArgs={config.templateArgs} focusMissing={toMissing} />
           <Field label="Install folder" hint="Where the s&box server files are. The server must be stopped to change it.">
             {(id) => input('installDir', id, { className: 'font-mono text-[13px]' })}
           </Field>

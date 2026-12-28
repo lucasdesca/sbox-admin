@@ -60,6 +60,8 @@ export interface ServerSummary {
   queryPort: number
   game: string
   map: string
+  /** The labels of the arguments its game cannot start without and that have no value yet. */
+  missingArgs: string[]
   autostart: boolean
   nextScheduled: number | null
   skipScheduled: number | null
@@ -160,7 +162,31 @@ export interface ServerConfig {
   schedule: Schedule
   gsltSet: boolean
   args: LaunchArg[]
+  /** The arguments its game's template describes. `missing`: required, and without a value yet. */
+  templateArgs: (TemplateArg & { missing: boolean })[]
   commandPreview: string
+}
+
+/** A launch argument a template asks for. */
+export interface TemplateArg {
+  name: string
+  label: string
+  required?: boolean
+  help: string
+  link?: { label: string; url: string }
+}
+
+/** What a new server of a known game starts with (templates/<id>/template.json). */
+export interface GameTemplate {
+  id: string
+  name: string
+  description: string
+  game: string
+  /** Said under the form, '' for nothing. */
+  note: string
+  cover: boolean
+  args: TemplateArg[]
+  workshop: { id: string; name: string; description?: string }[]
 }
 
 /** A launch argument. Its value stays in the panel until someone asks to read it. */

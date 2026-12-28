@@ -9,6 +9,8 @@ import { updateServer, installedBuild, latestBuild, refreshBuilds } from './stea
 import { events, Hub } from './events.js';
 import { audit } from './audit.js';
 import { Players } from './players.js';
+import { getTemplate, templateOf } from './templates.js';
+import { writeConfigFile } from './files.js';
 
 const SERVERS_FILE = file('servers.json');
 const CONSOLE_KEEP = 3000;
@@ -98,6 +100,21 @@ class ServerInstance {
     return args;
   }
 
+  /** The arguments its game's template describes. `missing`: the game cannot start without it, and it has no value yet. */
+  templateArgs() {
+    const set = (name) => this.cfg.args.some((a) => (a.name === name ? a.value : splitArgs(a.value).includes(name)));
+    return (templateOf(this.cfg.game)?.args ?? []).map((t) => ({ ...t, missing: t.required === true && !set(t.name) }));
+  }
+
+  missingArgs() {
+    return this.templateArgs().filter((t) => t.missing).map((t) => t.label);
+  }
+
+  checkArgs() {
+    const missing = this.missingArgs();
+    if (missing.length) throw new Error(`Missing: ${missing.join(', ')}. Add it in this server's Settings, under Launch arguments`);
+  }
+
   summary() {
     const c = this.cfg;
     return {
@@ -120,6 +137,7 @@ class ServerInstance {
       queryPort: c.queryPort,
       game: c.game,
       map: c.map,
+      missingArgs: this.missingArgs(),
       autostart: c.autostart,
       nextScheduled: this.nextScheduled,
       skipScheduled: this.skipScheduled,
@@ -133,6 +151,7 @@ class ServerInstance {
       ...rest,
       gsltSet: !!gslt,
       args: args.map((a) => ({ id: a.id, name: a.name, hasValue: a.value !== '' })),
+      templateArgs: this.templateArgs(),
       commandPreview: [SERVER_BIN, ...this.launchArgs(true)].map(showArg).join(' '),
     };
   }
@@ -228,6 +247,7 @@ class ServerInstance {
   async start(actor, { skipUpdate = false } = {}) {
     if (!['stopped', 'crashed'].includes(this.state)) throw new Error(`Server is ${this.state}`);
     if (startsBlocked) throw new Error('The panel is stopping every server');
+    this.checkArgs();
     clearTimeout(this.pendingRestart);
     this.pendingRestart = null;
     if (actor !== 'auto-restart') {
@@ -495,7 +515,23 @@ function applyConfig(cfg, input, isNew) {
   return null;
 }
 
+/** The settings a template gives a new server, completed with what its form asked for. */
+function fromTemplate(template, input) {
+  return {
+    name: input.name,
+    hostname: input.name,
+    game: template.game,
+    map: template.map,
+    // An optional argument left empty is left out: it would reach the game without its value.
+    args: template.args
+      .map((a) => ({ name: a.name, value: typeof input.args?.[a.name] === 'string' ? input.args[a.name].trim() : '', required: a.required }))
+      .filter((a) => a.required || a.value),
+  };
+}
+
 export function createServer(input, actor) {
+  const template = input.template ? getTemplate(input.template) : null;
+  if (input.template && !template) return { error: 'Unknown template' };
   const id = crypto.randomBytes(4).toString('hex');
   const cfg = { id, ...defaults(servers.size + 1) };
   // Pick free default ports.
@@ -504,9 +540,18 @@ export function createServer(input, actor) {
     cfg.port += 10;
     cfg.queryPort += 10;
   }
-  const error = applyConfig(cfg, input, true);
+  const error = applyConfig(cfg, template ? fromTemplate(template, input) : input, true);
   if (error) return { error };
   const inst = new ServerInstance(cfg);
+  const items = template?.workshop.filter((w) => input.workshop?.includes(w.id)) ?? [];
+  if (items.length) {
+    try {
+      const written = writeConfigFile(inst, 'workshop.json', JSON.stringify(items.map((w) => Number(w.id)), null, 2));
+      if (written.error) return written;
+    } catch (e) {
+      return { error: `Could not write workshop.json: ${e.message}` };
+    }
+  }
   servers.set(id, inst);
   save();
   audit(actor, 'server.create', cfg.name);

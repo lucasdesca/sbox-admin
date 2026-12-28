@@ -1,0 +1,19 @@
+{
+  "name": "Emrald",
+  "description": "Roleplay gamemode with jobs, vehicles and an online dashboard to run your community.",
+  "game": "emrald.darkrp",
+  "map": "",
+  "note": "The map is chosen on the Emrald dashboard.",
+  "args": [
+    {
+      "name": "+authorize",
+      "label": "Authorization key",
+      "required": true,
+      "help": "Create your server on the Emrald dashboard, then copy the key it gives. The key is shown only once.",
+      "link": { "label": "Open the Emrald dashboard", "url": "https://dashboard.tryemrald.com" }
+    }
+  ],
+  "workshop": [
+    { "id": "3848825053", "name": "Emrald Modification", "description": "The base pack of jobs and teams. Leave it out if you use your own." }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "DXRP",
+  "description": "Roleplay gamemode by Dxura with a global economy, managed from its online portal.",
+  "game": "dxura.rp",
+  "map": "",
+  "note": "The map is chosen on the DXRP portal.",
+  "args": [
+    {
+      "name": "+authorize",
+      "label": "Authorization token",
+      "required": true,
+      "help": "On the DXRP portal, open your server and select Regenerate Token. The token is shown only once.",
+      "link": { "label": "Open the DXRP portal", "url": "https://dxrp.net" }
+    }
+  ],
+  "workshop": []
+}

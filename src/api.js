@@ -10,6 +10,7 @@ import { historyPoints } from './history.js';
 import { settings, updateMachineReboot } from './settings.js';
 import { nextMachineReboot, rebootMachine, tick as runScheduler, MACHINE_REBOOT } from './scheduler.js';
 import { START_WITH_WINDOWS, startsWithWindows, setStartWithWindows } from './autostart.js';
+import { listTemplates, coverPath } from './templates.js';
 import { steamcmdReady } from './steamcmd.js';
 import { audit, recentActivity, marksSince } from './audit.js';
 import { events } from './events.js';
@@ -165,6 +166,15 @@ get('/api/servers/:id/args/:arg', withServer(({ res, server, params }) => {
   json(res, 200, { value: arg.value });
 }), { perm: 'settings.edit' });
 
+get('/api/templates', ({ res }) => json(res, 200, listTemplates()), { perm: 'servers.manage' });
+
+get('/api/templates/:id/cover', ({ res, params }) => {
+  const cover = coverPath(params.id);
+  if (!cover) return fail(res, 404, 'No cover');
+  res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(cover).on('error', () => res.destroy()).pipe(res);
+}, { perm: 'servers.manage' });
+
 post('/api/servers', ({ res, user, body }) => result(res, createServer(body, user.username)), { perm: 'servers.manage' });
 
 get('/api/servers/:id', withServer(({ res, server }) => json(res, 200, { summary: server.summary(), config: server.publicConfig(), defaultSchedule: DEFAULT_SCHEDULE })));
@@ -185,10 +195,14 @@ const control = (name, fn) =>
   })), { perm: 'control.server' });
 
 control('start', (s, who) => {
+  s.checkArgs(); // told now: a start's own failures only show in the console
   s.start(who).catch((e) => s.ctl(`start failed: ${e.message}`));
 });
 control('stop', (s, who) => s.stop(who));
-control('restart', (s, who) => s.stop(who, { restart: true }));
+control('restart', (s, who) => {
+  s.checkArgs(); // before the stop: the server would not come back
+  return s.stop(who, { restart: true });
+});
 control('kill', (s, who) => s.kill(who));
 control('update', (s, who) => {
   if (!['stopped', 'crashed'].includes(s.state)) throw new Error('Stop the server before updating it');

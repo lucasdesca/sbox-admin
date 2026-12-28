@@ -15,6 +15,8 @@ Set it up in a minute; everything else happens in the browser.
   restart. The panel says when a newer sboxAdmin is out and installs it from a button.
 - **Live console**: the server's output as it comes, commands sent to its console, command history, a filter, and
   daily log files kept 14 days.
+- **Templates**: a new server starts blank or from a game's template, which fills in its package, launch arguments and
+  Workshop addons, and says where to get the key it needs. Sandbox, Emrald and DXRP are included.
 - **Workshop**: `config/workshop.json` as a list with item titles, saved on several servers at once, or a Workshop
   collection (`+host_workshop_collection`).
 - **Admins**: the server's `config/users.json` (SteamID64 and claims) as a form.
@@ -184,6 +186,7 @@ Windows: turn off **Start with Windows** in the panel's settings, stop sboxAdmin
 Node.js 22 or newer, on Linux or Windows.
 
 - `src/`: the panel, plain Node.js with no dependency.
+- `templates/`: the game templates, one folder each with a `template.json` and an optional `cover.png` (16:9).
 - `web/`: its interface, React and TypeScript with Tailwind CSS and shadcn/ui, built by Vite into `web/dist`. A
   release packs the built files, so an installed panel needs nothing but Node.js.
 
