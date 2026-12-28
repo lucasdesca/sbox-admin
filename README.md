@@ -58,7 +58,7 @@ systemd service. To read the installer before running it, download `install.sh` 
 It ends with the panel's address and a setup code:
 
 ```
-   s&  boxAdmin 0.1.0
+   s&  boxAdmin 0.1.1
   Installed and running.
 
   Panel        http://203.0.113.10:37015
