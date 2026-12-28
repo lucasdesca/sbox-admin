@@ -172,7 +172,7 @@ export default function Players() {
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <Online players={data.online} />
           <div className="space-y-4">
-            <Section title="How sessions ended" description="The s&box server does not say why a player left: a session ends as “Left” unless the server itself went away.">
+            <Section title="How sessions ended" description="A session ends as “Left” unless the server itself went away.">
               {ended ? <SessionEnds ends={stats.ends} /> : <p className="text-[13px] text-muted-foreground">No session ended in this period.</p>}
             </Section>
             <Refusals refusals={stats.refusals} />

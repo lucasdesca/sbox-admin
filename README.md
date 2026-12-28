@@ -25,8 +25,7 @@ Set it up in a minute; everything else happens in the browser.
   survives a restart of the panel or of the machine.
 - **Players**: who is online, players over time, peak, different players and average session, how sessions ended
   (left, or the server stopped, restarted or crashed) and who the server refused at connection, with its reason.
-  Read from the server's own output and kept 30 days. The s&box server does not say why a player left, so the panel
-  does not either.
+  Read from the server's own output and kept 30 days.
 - **Panel users**: a master account, plus users with permissions (view the console, send commands, control servers,
   edit settings, edit files, manage servers, panel settings, manage users), and an activity log of every action.
 

@@ -11,6 +11,7 @@ log('Console', 'Welcome to the s&box Dedicated server (dev fake)');
 log('Generic', `Args: ${args.join(' ')}`);
 log('Generic', `Loading game '${args[args.indexOf('+game') + 1]}'`);
 const NAMES = ['Mara', 'Okto', 'Lenny B', 'pixel_fox', 'Dusty', 'Nour', 'Wren', 'Tobias K', 'zed', 'Imani', 'Bram', 'Sol', 'Kestrel', 'Juno', 'Rafe', 'Odile'];
+const LEAVES = ['closed by them, Disconnect (1000)', 'connection lost, Timeout; remote problem (4001)', 'closed by us, Kicked'];
 const REFUSALS = ['Server is full', 'You are banned from this server', 'bad password'];
 /** Who is online: index in NAMES. Fake Steam IDs, built from the index. */
 const online = new Set();
@@ -30,7 +31,7 @@ setInterval(() => {
     if (online.has(i)) {
       if (roll < 0.25) {
         online.delete(i);
-        log('Generic', `${tag(i)} disconnected`);
+        log('Generic', `${tag(i)} disconnected: ${LEAVES[Math.floor(Math.random() * LEAVES.length)]}`);
       }
     } else if (roll < 0.06) {
       const reason = REFUSALS[Math.floor(Math.random() * REFUSALS.length)];
