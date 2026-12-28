@@ -115,7 +115,7 @@ function SettingsForm({ config, onSaved }: { config: ServerConfig; onSaved: () =
         </FieldGroup>
 
         <FieldGroup title="Launch" wide>
-          <LaunchArgs rows={args} onChange={setArgs} disabled={!editable} />
+          <LaunchArgs serverId={config.id} rows={args} onChange={setArgs} disabled={!editable} />
           <Field label="Install folder" hint="Where the s&box server files are. The server must be stopped to change it.">
             {(id) => input('installDir', id, { className: 'font-mono text-[13px]' })}
           </Field>

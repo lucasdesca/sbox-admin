@@ -8,7 +8,7 @@ Set it up in a minute; everything else happens in the browser.
 ## Features
 
 - **Servers**: any number per machine, each with its own install folder, ports and an ordered list of launch
-  arguments, where keys and tokens can be marked private. They start with the panel, restart after a crash (paused
+  arguments whose values stay hidden until you ask to see one. They start with the panel, restart after a crash (paused
   after 5 crashes in 10 minutes) and update with steamcmd before each start. The Steam client libraries the server
   needs but does not ship are linked for it.
 - **Updates**: a server says when Steam has a newer s&box server build than the one it runs, and that it needs a
@@ -35,8 +35,9 @@ Set it up in a minute; everything else happens in the browser.
 | ![The live console](docs/screenshots/console.png) | ![Workshop items of a server](docs/screenshots/workshop.png) |
 | ![Scheduled restarts](docs/screenshots/restarts.png) | ![The activity log of the panel](docs/screenshots/activity.png) |
 
-Stopping a server sends `quit` to its console, then SIGTERM after 30 s, then SIGKILL. Secrets (the game server token
-and the value of private launch arguments) are never sent back to the browser once saved.
+Stopping a server sends `quit` to its console, then SIGTERM after 30 s, then SIGKILL. The game server token is never
+sent back to the browser once saved. The values of launch arguments, which may be keys, are hidden in the panel, the
+console and the logs; only users who may edit a server's settings can read one.
 
 ## Install
 
@@ -131,8 +132,7 @@ panel:
 1. Stop and disable the old service, e.g. `sudo systemctl disable --now sbox@s1`.
 2. Make sure the install folder belongs to the panel user: `sudo chown -R sbox:sbox /home/sbox/s1`.
 3. In the panel, **Add server**, and put the folder (`/home/sbox/s1`) in "Existing install folder".
-4. In **Settings**, copy the old launch arguments: hostname, ports, token, and the others in "Launch arguments"
-   (mark keys as private).
+4. In **Settings**, copy the old launch arguments: hostname, ports, token, and the others in "Launch arguments".
 
 ## Security
 

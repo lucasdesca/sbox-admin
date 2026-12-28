@@ -163,12 +163,11 @@ export interface ServerConfig {
   commandPreview: string
 }
 
-/** A launch argument. The value of a private one stays in the panel: it comes as null. */
+/** A launch argument. Its value stays in the panel until someone asks to read it. */
 export interface LaunchArg {
   id: string
   name: string
-  value: string | null
-  private: boolean
+  hasValue: boolean
 }
 
 export interface ServerDetails {

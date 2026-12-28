@@ -27,7 +27,7 @@ function CommandLine({ text }: { text: string }) {
   return (
     <Section
       title="Command line"
-      description="What the panel runs to start this server. The token and the values of private arguments are hidden."
+      description="What the panel runs to start this server. The token and the values of the launch arguments are hidden."
       // The clipboard only exists on HTTPS and localhost.
       aside={
         navigator.clipboard && (

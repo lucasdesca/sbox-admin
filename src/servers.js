@@ -31,7 +31,7 @@ function defaults(n) {
     queryPort: 27016 + (n - 1) * 10,
     gslt: '',
     workshopCollection: '',
-    /** Launch arguments added after the settings above, in this order: { id, name, value, private }. */
+    /** Launch arguments added after the settings above, in this order: { id, name, value }. */
     args: [],
     steamBranch: '',
     autostart: true,
@@ -82,7 +82,7 @@ class ServerInstance {
     return fs.existsSync(path.join(this.dir, SERVER_BIN));
   }
 
-  /** The command line, as an array. `masked` hides the token and the value of private arguments. */
+  /** The command line, as an array. `masked` hides the token and the values of the launch arguments, which may be keys. */
   launchArgs(masked = false) {
     const c = this.cfg;
     const args = ['+game', c.game];
@@ -92,7 +92,7 @@ class ServerInstance {
     if (c.gslt) args.push('+net_game_server_token', masked ? '••••••' : c.gslt);
     if (c.workshopCollection) args.push('+host_workshop_collection', c.workshopCollection);
     for (const a of c.args) {
-      if (masked && a.private) args.push(a.name, '••••••');
+      if (masked && a.value) args.push(a.name, '••••••');
       else args.push(a.name, ...splitArgs(a.value));
     }
     return args;
@@ -126,13 +126,13 @@ class ServerInstance {
     };
   }
 
-  /** The definition for the settings form. Secrets never go back to the browser: the token only says whether it is set, a private argument comes without its value. */
+  /** The definition for the settings form. Secrets stay here: the token and the launch arguments only say whether they have a value. */
   publicConfig() {
     const { gslt, args, ...rest } = this.cfg;
     return {
       ...rest,
       gsltSet: !!gslt,
-      args: args.map((a) => ({ id: a.id, name: a.name, private: a.private, value: a.private ? null : a.value })),
+      args: args.map((a) => ({ id: a.id, name: a.name, hasValue: a.value !== '' })),
       commandPreview: [SERVER_BIN, ...this.launchArgs(true)].map(showArg).join(' '),
     };
   }
@@ -420,7 +420,7 @@ const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
  * The argument list of the settings form, checked: the new list, or an error text.
- * A private row that comes without a value keeps the one stored under its id.
+ * A row that comes without a value keeps the one stored under its id.
  */
 function readArgs(rows, stored) {
   if (rows.length > 40) return 'Launch arguments: 40 at most';
@@ -429,12 +429,11 @@ function readArgs(rows, stored) {
     const name = typeof row?.name === 'string' ? row.name.trim() : '';
     if (!/^[+-][^\s"']{1,60}$/.test(name)) return `Launch argument "${name}": it starts with + or -, in one word`;
     const before = stored.find((a) => a.id === row.id);
-    const secret = row.private === true;
     let value;
     if (typeof row.value === 'string') value = row.value.trim().slice(0, 1000);
-    else if (secret && before?.private) value = before.value;
+    else if (before) value = before.value;
     else return `Launch argument ${name}: type its value`;
-    out.push({ id: before?.id ?? crypto.randomBytes(4).toString('hex'), name, value, private: secret });
+    out.push({ id: before?.id ?? crypto.randomBytes(4).toString('hex'), name, value });
   }
   return out;
 }

@@ -158,6 +158,13 @@ get('/api/activity', ({ res, user }) => json(res, 200, recentActivity((perm) => 
 
 get('/api/servers', ({ res }) => json(res, 200, [...servers.values()].map((s) => s.summary())));
 
+/** One launch argument's value, asked for when someone wants to read it. */
+get('/api/servers/:id/args/:arg', withServer(({ res, server, params }) => {
+  const arg = server.cfg.args.find((a) => a.id === params.arg);
+  if (!arg) return fail(res, 404, 'Unknown launch argument');
+  json(res, 200, { value: arg.value });
+}), { perm: 'settings.edit' });
+
 post('/api/servers', ({ res, user, body }) => result(res, createServer(body, user.username)), { perm: 'servers.manage' });
 
 get('/api/servers/:id', withServer(({ res, server }) => json(res, 200, { summary: server.summary(), config: server.publicConfig(), defaultSchedule: DEFAULT_SCHEDULE })));
