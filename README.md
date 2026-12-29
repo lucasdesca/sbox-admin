@@ -16,7 +16,8 @@ Set it up in a minute; everything else happens in the browser.
 - **Live console**: the server's output as it comes, commands sent to its console, command history, a filter, and
   daily log files kept 14 days.
 - **Templates**: a new server starts blank or from a game's template, which fills in its package, launch arguments and
-  Workshop addons, and says where to get the key it needs. Sandbox, Emrald and DXRP are included.
+  Workshop addons, and says where to get the key it needs. Sandbox, Emrald and DXRP are included, and
+  [any game can be added](CONTRIBUTING.md#adding-a-game-template).
 - **Workshop**: `config/workshop.json` as a list with item titles, saved on several servers at once, or a Workshop
   collection (`+host_workshop_collection`).
 - **Admins**: the server's `config/users.json` (SteamID64 and claims) as a form.
