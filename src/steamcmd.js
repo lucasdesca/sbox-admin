@@ -129,6 +129,7 @@ async function runOnce({ dir, branch, validate, signal, onLine, onStep }) {
   return new Promise((resolve, reject) => {
     const child = spawn(STEAMCMD, args, { cwd: STEAMCMD_DIR, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let success = false;
+    let stale = false;
     let rest = '';
     let why = null;
     const end = (reason) => {
@@ -150,6 +151,7 @@ async function runOnce({ dir, branch, validate, signal, onLine, onStep }) {
         const step = stepOf(line);
         if (step) onStep(step);
         if (/Success! App '\d+' fully installed/.test(line)) success = true;
+        if (/state is 0x6 after update job/.test(line)) stale = true;
       }
     };
     child.stdout.on('data', onData);
@@ -163,9 +165,21 @@ async function runOnce({ dir, branch, validate, signal, onLine, onStep }) {
       else if (success) {
         finishInstall(dir);
         resolve();
-      } else reject(new Error(`steamcmd exited with code ${code} without success`));
+      } else {
+        if (stale) forgetInstall(dir, onLine);
+        reject(new Error(`steamcmd exited with code ${code} without success`));
+      }
     });
   });
+}
+
+/**
+ * State 0x6: Steam no longer serves the description of the build it recorded here, too old, and gives the update up.
+ * Without that record the next attempt compares the files with the current build and gets what differs.
+ */
+function forgetInstall(dir, onLine) {
+  fs.rmSync(path.join(dir, MANIFEST), { force: true });
+  onLine?.('[sbox-admin] Steam cannot update from the installed build: every file is checked instead');
 }
 
 function finishInstall(dir) {

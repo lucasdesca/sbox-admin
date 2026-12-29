@@ -12,7 +12,8 @@ Set it up in a minute; everything else happens in the browser.
   after 5 crashes in 10 minutes) and update with steamcmd before each start. The Steam client libraries the server
   needs but does not ship are linked for it.
 - **Updates**: a server says when Steam has a newer s&box server build than the one it runs, and that it needs a
-  restart. The panel says when a newer sboxAdmin is out and installs it from a button.
+  restart. The panel says when a newer sboxAdmin is out and installs it from a button. A server can be reinstalled from
+  scratch, keeping its settings, admins, addons and game data.
 - **Live console**: the server's output as it comes, commands sent to its console, command history, a filter, and
   daily log files kept 14 days.
 - **Templates**: a new server starts blank or from a game's template, which fills in its package, launch arguments and
@@ -62,7 +63,7 @@ systemd service. To read the installer before running it, download `install.sh` 
 It ends with the panel's address and a setup code:
 
 ```
-   s&  boxAdmin 0.2.0
+   s&  boxAdmin 0.2.1
   Installed and running.
 
   Panel        http://203.0.113.10:37015

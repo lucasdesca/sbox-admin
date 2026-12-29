@@ -10,13 +10,15 @@ import { events, Hub } from './events.js';
 import { audit } from './audit.js';
 import { Players } from './players.js';
 import { getTemplate, templateOf } from './templates.js';
-import { writeConfigFile } from './files.js';
+import { keepingConfig, writeConfigFile } from './files.js';
 
 const SERVERS_FILE = file('servers.json');
 const CONSOLE_KEEP = 3000;
 const LOG_DAYS = 14;
 const STOP_QUIT_MS = 30_000; // after "quit": SIGTERM
 const STOP_TERM_MS = 15_000; // after SIGTERM: SIGKILL
+/** What a server owns in its install folder: its configuration and the data of its games. Steam provides the rest. */
+const OWN_FOLDERS = ['config', 'data'];
 const CRASH_WINDOW_MS = 10 * 60_000;
 const CRASH_LIMIT = 5; // crashes in the window before auto-restart pauses
 
@@ -218,15 +220,69 @@ class ServerInstance {
   // ---- lifecycle ----
 
   async runUpdate(actor, { validate = false } = {}) {
-    if (!['stopped', 'crashed'].includes(this.state)) throw new Error('Stop the server before updating it');
+    this.checkStopped();
+    this.ctl(`update requested by ${actor}`);
+    await this.withSteam((steam) => keepingConfig(this, () => updateServer(this.dir, { ...steam, validate })));
+    this.ctl('update finished');
+  }
+
+  checkStopped() {
+    if (!['stopped', 'crashed'].includes(this.state)) throw new Error('Stop the server first');
+  }
+
+  checkReinstall() {
+    this.checkStopped();
+    if (!inServersRoot(this.dir)) throw new Error('Only an install folder the panel created can be reinstalled');
+    if (!fs.existsSync(this.dir)) throw new Error('The server is not installed yet');
+  }
+
+  /**
+   * Installs the server again in a new folder, then puts it in place of the old one with the server's own folders.
+   * The old install is left as it was when anything fails before that.
+   */
+  async reinstall(actor) {
+    this.checkReinstall();
+    this.ctl(`reinstall requested by ${actor}`);
+    const fresh = `${this.dir}.new`;
+    const old = `${this.dir}.old`;
+    await this.withSteam(async (steam) => {
+      const step = (text) => steam.onStep({ step: text, percent: null, done: null, total: null, attempt: 1, attempts: 1 });
+      step('Preparing the reinstall');
+      try {
+        await fs.promises.rm(fresh, { recursive: true, force: true });
+        await updateServer(fresh, steam);
+        step('Keeping the configuration and the data');
+        for (const name of OWN_FOLDERS) {
+          const from = path.join(this.dir, name);
+          if (fs.existsSync(from)) await fs.promises.cp(from, path.join(fresh, name), { recursive: true });
+        }
+        await fs.promises.rm(old, { recursive: true, force: true });
+        if (steam.signal.aborted) throw new Error('reinstall cancelled');
+        fs.renameSync(this.dir, old);
+        try {
+          fs.renameSync(fresh, this.dir);
+        } catch (e) {
+          fs.renameSync(old, this.dir);
+          throw e;
+        }
+      } catch (e) {
+        await fs.promises.rm(fresh, { recursive: true, force: true });
+        throw e;
+      }
+      step('Removing the old files');
+      await fs.promises.rm(old, { recursive: true, force: true });
+    });
+    this.ctl('reinstall finished');
+  }
+
+  /** Runs `work` with what updateServer() needs, the server shown as updating meanwhile. */
+  async withSteam(work) {
     const since = Date.now();
     this.updateAbort = new AbortController();
     this.cancelled = false;
-    this.ctl(`update requested by ${actor}`);
     try {
-      await updateServer(this.dir, {
+      await work({
         branch: this.cfg.steamBranch,
-        validate,
         signal: this.updateAbort.signal,
         onLine: (l) => this.push('upd', l),
         onStep: (step) => {
@@ -235,7 +291,6 @@ class ServerInstance {
           else this.setState('updating');
         },
       });
-      this.ctl('update finished');
     } finally {
       this.update = null;
       this.updateAbort = null;
@@ -422,6 +477,9 @@ class ServerInstance {
 
 // ---- registry ----
 
+/** True for a folder the panel created itself, false for an install elsewhere it was pointed to. */
+const inServersRoot = (dir) => path.resolve(dir).startsWith(path.resolve(SERVERS_ROOT) + path.sep);
+
 /** A stored definition, completed with the defaults and limited to the fields this version knows. */
 function knownFields(cfg) {
   const base = defaults(1);
@@ -581,9 +639,7 @@ export function deleteServer(inst, actor, deleteFiles) {
   inst.log?.end();
   inst.players.forget();
   if (deleteFiles) {
-    const dir = path.resolve(inst.dir);
-    // Only folders the panel created itself, never an imported install elsewhere.
-    if (dir.startsWith(path.resolve(SERVERS_ROOT) + path.sep)) fs.rmSync(dir, { recursive: true, force: true });
+    if (inServersRoot(inst.dir)) fs.rmSync(inst.dir, { recursive: true, force: true });
   }
   audit(actor, 'server.delete', `${inst.cfg.name}${deleteFiles ? ' (files deleted)' : ''}`);
   events.broadcast('servers', null);

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Trash2Icon } from 'lucide-react'
+import { RefreshCwIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field, FieldGroup, SwitchRow } from '@/components/form/Field'
@@ -146,6 +146,34 @@ function SettingsForm({ config, onSaved }: { config: ServerConfig; onSaved: () =
   )
 }
 
+function ReinstallServer({ config }: { config: ServerConfig }) {
+  const navigate = useNavigate()
+  const reinstall = async () => {
+    await api('POST', `/api/servers/${config.id}/reinstall`)
+    navigate(`/server/${config.id}`)
+  }
+  return (
+    <Section title="Reinstall this server" description="Downloads clean s&box server files. Your settings, admins, addons and game data are kept. The server must be stopped first.">
+      <ConfirmDialog
+        trigger={
+          <Button variant="secondary">
+            <RefreshCwIcon data-icon="inline-start" />
+            Reinstall server
+          </Button>
+        }
+        title={`Reinstall ${config.name}?`}
+        description="Everything set in the panel is kept, and so are the config and data folders of the server. Any other file added by hand to its install folder is deleted."
+        confirmLabel="Reinstall server"
+        onConfirm={reinstall}
+      >
+        <p className="text-[13.5px] leading-snug text-muted-foreground">
+          It downloads about 10 GB, and needs that much free space until it is done. If it fails, the current install stays as it is.
+        </p>
+      </ConfirmDialog>
+    </Section>
+  )
+}
+
 function DeleteServer({ config }: { config: ServerConfig }) {
   const navigate = useNavigate()
   const [deleteFiles, setDeleteFiles] = useState(false)
@@ -183,6 +211,7 @@ function DeleteServer({ config }: { config: ServerConfig }) {
 
 export default function Settings() {
   const { config, reload } = useServer()
+  const canControl = useCan('control.server')
   const canDelete = useCan('servers.manage')
   // After a save the form starts again from what the panel stored (trimmed values, emptied secret fields).
   const [version, setVersion] = useState(0)
@@ -195,6 +224,7 @@ export default function Settings() {
       <ServerHeader title="Settings" />
       <div className="space-y-4">
         <SettingsForm key={version} config={config} onSaved={saved} />
+        {canControl && <ReinstallServer config={config} />}
         {canDelete && <DeleteServer config={config} />}
       </div>
     </>

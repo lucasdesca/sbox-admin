@@ -205,9 +205,13 @@ control('restart', (s, who) => {
 });
 control('kill', (s, who) => s.kill(who));
 control('update', (s, who) => {
-  if (!['stopped', 'crashed'].includes(s.state)) throw new Error('Stop the server before updating it');
+  s.checkStopped();
   // A hand-started update also checks every file (validate); updates before a start do not.
   s.runUpdate(who, { validate: true }).catch((e) => s.ctl(`update failed: ${e.message}`));
+});
+control('reinstall', (s, who) => {
+  s.checkReinstall();
+  s.reinstall(who).catch((e) => s.ctl(`reinstall failed: ${e.message}`));
 });
 control('skip-restart', (s) => {
   if (!s.nextScheduled) throw new Error('No scheduled restart');
