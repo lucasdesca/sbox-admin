@@ -35,6 +35,21 @@ export function writeConfigFile(server, name, text) {
   return { ok: true };
 }
 
+/**
+ * Runs `work`, then puts back the config files it changed: steamcmd, asked to check every file, replaces users.json
+ * with the example the server ships.
+ */
+export async function keepingConfig(server, work) {
+  const kept = Object.keys(CONFIG_FILES)
+    .map((name) => ({ name, ...readConfigFile(server, name) }))
+    .filter((f) => f.exists);
+  try {
+    return await work();
+  } finally {
+    for (const { name, text } of kept) if (readConfigFile(server, name).text !== text) writeText(filePath(server, name), text, 0o644);
+  }
+}
+
 /** The text without its // and /* comments, which the engine skips in both files. */
 function withoutComments(text) {
   let out = '';

@@ -10,7 +10,7 @@ import { events, Hub } from './events.js';
 import { audit } from './audit.js';
 import { Players } from './players.js';
 import { getTemplate, templateOf } from './templates.js';
-import { writeConfigFile } from './files.js';
+import { keepingConfig, writeConfigFile } from './files.js';
 
 const SERVERS_FILE = file('servers.json');
 const CONSOLE_KEEP = 3000;
@@ -224,7 +224,7 @@ class ServerInstance {
     this.cancelled = false;
     this.ctl(`update requested by ${actor}`);
     try {
-      await updateServer(this.dir, {
+      await keepingConfig(this, () => updateServer(this.dir, {
         branch: this.cfg.steamBranch,
         validate,
         signal: this.updateAbort.signal,
@@ -234,7 +234,7 @@ class ServerInstance {
           if (this.state === 'updating') events.broadcast('server', this.summary());
           else this.setState('updating');
         },
-      });
+      }));
       this.ctl('update finished');
     } finally {
       this.update = null;
