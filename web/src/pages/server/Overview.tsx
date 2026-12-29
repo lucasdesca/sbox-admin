@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ActivityIcon, CheckIcon, CopyIcon, CpuIcon, MemoryStickIcon, TimerIcon } from 'lucide-react'
 import { PageHeader } from '@/components/layout/Shell'
 import { DetailList, Section } from '@/components/layout/Section'
@@ -27,7 +28,7 @@ function CommandLine({ text }: { text: string }) {
   return (
     <Section
       title="Command line"
-      description="What the panel runs to start this server. The token and the values of private arguments are hidden."
+      description="What the panel runs to start this server. The token and the values of the launch arguments are hidden."
       // The clipboard only exists on HTTPS and localhost.
       aside={
         navigator.clipboard && (
@@ -70,6 +71,14 @@ export default function Overview() {
       <div className="space-y-4">
         <ServerProgress server={server} />
         {server.autoRestartPaused && <Notice tone="danger">Crashed 5 times in 10 minutes: auto-restart is paused. Check the console, then start the server by hand.</Notice>}
+        {server.missingArgs.length > 0 && (
+          <Notice tone="warning">
+            Missing: {server.missingArgs.join(', ')}. The server cannot start yet.{' '}
+            <Link to={`/server/${server.id}/settings`} state={{ toMissing: true }} className="font-medium text-white underline underline-offset-3">
+              Add it in Settings
+            </Link>
+          </Notice>
+        )}
         {!server.installed && server.state === 'stopped' && <Notice>Not installed yet: Start downloads the s&box server (about 10 GB), then launches it.</Notice>}
         <NewBuild server={server} action />
 

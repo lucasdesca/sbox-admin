@@ -1,9 +1,18 @@
-import { Suspense, type ReactNode } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Suspense, useLayoutEffect, type ReactNode } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Backdrop } from '@/components/brand/Backdrop'
 import { Sidebar } from './Sidebar'
 import { UpdateBanner } from './UpdateBanner'
 import { PageSkeleton } from './States'
+
+/** A page opens at its top, not where the previous one was scrolled. Rendered before the page, which may then scroll to a field. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
 
 /** The panel once logged in: the scene, the sidebar, and the current page. */
 export function Shell() {
@@ -14,6 +23,7 @@ export function Shell() {
       <main className="min-h-svh pl-[268px]">
         <div className="mx-auto max-w-[1320px] px-8 pb-16">
           <UpdateBanner />
+          <ScrollToTop />
           <Suspense fallback={<PageSkeleton header />}>
             <Outlet />
           </Suspense>

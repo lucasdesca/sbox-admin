@@ -8,13 +8,16 @@ Set it up in a minute; everything else happens in the browser.
 ## Features
 
 - **Servers**: any number per machine, each with its own install folder, ports and an ordered list of launch
-  arguments, where keys and tokens can be marked private. They start with the panel, restart after a crash (paused
+  arguments whose values stay hidden until you ask to see one. They start with the panel, restart after a crash (paused
   after 5 crashes in 10 minutes) and update with steamcmd before each start. The Steam client libraries the server
   needs but does not ship are linked for it.
 - **Updates**: a server says when Steam has a newer s&box server build than the one it runs, and that it needs a
   restart. The panel says when a newer sboxAdmin is out and installs it from a button.
 - **Live console**: the server's output as it comes, commands sent to its console, command history, a filter, and
   daily log files kept 14 days.
+- **Templates**: a new server starts blank or from a game's template, which fills in its package, launch arguments and
+  Workshop addons, and says where to get the key it needs. Sandbox, Emrald and DXRP are included, and
+  [any game can be added](CONTRIBUTING.md#adding-a-game-template).
 - **Workshop**: `config/workshop.json` as a list with item titles, saved on several servers at once, or a Workshop
   collection (`+host_workshop_collection`).
 - **Admins**: the server's `config/users.json` (SteamID64 and claims) as a form.
@@ -35,8 +38,9 @@ Set it up in a minute; everything else happens in the browser.
 | ![The live console](docs/screenshots/console.png) | ![Workshop items of a server](docs/screenshots/workshop.png) |
 | ![Scheduled restarts](docs/screenshots/restarts.png) | ![The activity log of the panel](docs/screenshots/activity.png) |
 
-Stopping a server sends `quit` to its console, then SIGTERM after 30 s, then SIGKILL. Secrets (the game server token
-and the value of private launch arguments) are never sent back to the browser once saved.
+Stopping a server sends `quit` to its console, then SIGTERM after 30 s, then SIGKILL. The game server token is never
+sent back to the browser once saved. The values of launch arguments, which may be keys, are hidden in the panel, the
+console and the logs; only users who may edit a server's settings can read one.
 
 ## Install
 
@@ -58,7 +62,7 @@ systemd service. To read the installer before running it, download `install.sh` 
 It ends with the panel's address and a setup code:
 
 ```
-   s&  boxAdmin 0.1.1
+   s&  boxAdmin 0.2.0
   Installed and running.
 
   Panel        http://203.0.113.10:37015
@@ -131,8 +135,7 @@ panel:
 1. Stop and disable the old service, e.g. `sudo systemctl disable --now sbox@s1`.
 2. Make sure the install folder belongs to the panel user: `sudo chown -R sbox:sbox /home/sbox/s1`.
 3. In the panel, **Add server**, and put the folder (`/home/sbox/s1`) in "Existing install folder".
-4. In **Settings**, copy the old launch arguments: hostname, ports, token, and the others in "Launch arguments"
-   (mark keys as private).
+4. In **Settings**, copy the old launch arguments: hostname, ports, token, and the others in "Launch arguments".
 
 ## Security
 
@@ -146,7 +149,7 @@ panel:
 - Linux: the panel and the servers run as the `sbox` user, not root. Two root actions are allowed to it (sudoers
   rules): `/usr/sbin/reboot`, for machine reboots, and starting `sbox-admin-update.service`, which installs the
   latest release.
-- Updates: the panel asks GitHub for the latest release every 6 hours. An update is downloaded from that release
+- Updates: the panel asks GitHub for the latest release every 5 minutes. An update is downloaded from that release
   and checked against its `SHA256SUMS` before anything is replaced. While it installs, the panel restarts: servers
   are stopped cleanly and those set to start with the machine come back.
 - Windows: the panel and the servers run with the account that started them, without administrator rights.
@@ -184,6 +187,7 @@ Windows: turn off **Start with Windows** in the panel's settings, stop sboxAdmin
 Node.js 22 or newer, on Linux or Windows.
 
 - `src/`: the panel, plain Node.js with no dependency.
+- `templates/`: the game templates, one folder each with a `template.json` and an optional `cover.png` (16:9).
 - `web/`: its interface, React and TypeScript with Tailwind CSS and shadcn/ui, built by Vite into `web/dist`. A
   release packs the built files, so an installed panel needs nothing but Node.js.
 

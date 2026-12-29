@@ -54,6 +54,16 @@ function NavItem({ to, icon: Icon, end, children }: { to: string; icon: Componen
   )
 }
 
+function OnlineCount({ count }: { count: number }) {
+  return (
+    <span className="tabular ml-auto flex items-center gap-1.5 text-xs text-success">
+      <span className="size-1.5 rounded-full bg-current" />
+      {count}
+      <span className="sr-only">online</span>
+    </span>
+  )
+}
+
 function ServerSwitcher({ server }: { server: ServerSummary }) {
   const servers = useStore((s) => s.servers)
   const navigate = useNavigate()
@@ -123,7 +133,12 @@ export function Sidebar() {
             <nav className="space-y-0.5">
               <NavItem to={base} end icon={GaugeIcon}>Overview</NavItem>
               {canConsole && <NavItem to={`${base}/console`} icon={TerminalIcon}>Live console</NavItem>}
-              {canConsole && <NavItem to={`${base}/players`} icon={UsersRoundIcon}>Players</NavItem>}
+              {canConsole && (
+                <NavItem to={`${base}/players`} icon={UsersRoundIcon}>
+                  Players
+                  {server.state === 'running' && <OnlineCount count={server.players} />}
+                </NavItem>
+              )}
               {canFiles && <NavItem to={`${base}/workshop`} icon={PackageIcon}>Workshop</NavItem>}
               {canFiles && <NavItem to={`${base}/admins`} icon={ShieldIcon}>Admins</NavItem>}
               <NavItem to={`${base}/restarts`} icon={CalendarClockIcon}>Restarts</NavItem>

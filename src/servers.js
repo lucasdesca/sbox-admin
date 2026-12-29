@@ -9,6 +9,8 @@ import { updateServer, installedBuild, latestBuild, refreshBuilds } from './stea
 import { events, Hub } from './events.js';
 import { audit } from './audit.js';
 import { Players } from './players.js';
+import { getTemplate, templateOf } from './templates.js';
+import { writeConfigFile } from './files.js';
 
 const SERVERS_FILE = file('servers.json');
 const CONSOLE_KEEP = 3000;
@@ -31,7 +33,7 @@ function defaults(n) {
     queryPort: 27016 + (n - 1) * 10,
     gslt: '',
     workshopCollection: '',
-    /** Launch arguments added after the settings above, in this order: { id, name, value, private }. */
+    /** Launch arguments added after the settings above, in this order: { id, name, value }. */
     args: [],
     steamBranch: '',
     autostart: true,
@@ -82,7 +84,7 @@ class ServerInstance {
     return fs.existsSync(path.join(this.dir, SERVER_BIN));
   }
 
-  /** The command line, as an array. `masked` hides the token and the value of private arguments. */
+  /** The command line, as an array. `masked` hides the token and the values of the launch arguments, which may be keys. */
   launchArgs(masked = false) {
     const c = this.cfg;
     const args = ['+game', c.game];
@@ -92,10 +94,25 @@ class ServerInstance {
     if (c.gslt) args.push('+net_game_server_token', masked ? '••••••' : c.gslt);
     if (c.workshopCollection) args.push('+host_workshop_collection', c.workshopCollection);
     for (const a of c.args) {
-      if (masked && a.private) args.push(a.name, '••••••');
+      if (masked && a.value) args.push(a.name, '••••••');
       else args.push(a.name, ...splitArgs(a.value));
     }
     return args;
+  }
+
+  /** The arguments its game's template describes. `missing`: the game cannot start without it, and it has no value yet. */
+  templateArgs() {
+    const set = (name) => this.cfg.args.some((a) => (a.name === name ? a.value : splitArgs(a.value).includes(name)));
+    return (templateOf(this.cfg.game)?.args ?? []).map((t) => ({ ...t, missing: t.required === true && !set(t.name) }));
+  }
+
+  missingArgs() {
+    return this.templateArgs().filter((t) => t.missing).map((t) => t.label);
+  }
+
+  checkArgs() {
+    const missing = this.missingArgs();
+    if (missing.length) throw new Error(`Missing: ${missing.join(', ')}. Add it in this server's Settings, under Launch arguments`);
   }
 
   summary() {
@@ -120,19 +137,21 @@ class ServerInstance {
       queryPort: c.queryPort,
       game: c.game,
       map: c.map,
+      missingArgs: this.missingArgs(),
       autostart: c.autostart,
       nextScheduled: this.nextScheduled,
       skipScheduled: this.skipScheduled,
     };
   }
 
-  /** The definition for the settings form. Secrets never go back to the browser: the token only says whether it is set, a private argument comes without its value. */
+  /** The definition for the settings form. Secrets stay here: the token and the launch arguments only say whether they have a value. */
   publicConfig() {
     const { gslt, args, ...rest } = this.cfg;
     return {
       ...rest,
       gsltSet: !!gslt,
-      args: args.map((a) => ({ id: a.id, name: a.name, private: a.private, value: a.private ? null : a.value })),
+      args: args.map((a) => ({ id: a.id, name: a.name, hasValue: a.value !== '' })),
+      templateArgs: this.templateArgs(),
       commandPreview: [SERVER_BIN, ...this.launchArgs(true)].map(showArg).join(' '),
     };
   }
@@ -228,6 +247,7 @@ class ServerInstance {
   async start(actor, { skipUpdate = false } = {}) {
     if (!['stopped', 'crashed'].includes(this.state)) throw new Error(`Server is ${this.state}`);
     if (startsBlocked) throw new Error('The panel is stopping every server');
+    this.checkArgs();
     clearTimeout(this.pendingRestart);
     this.pendingRestart = null;
     if (actor !== 'auto-restart') {
@@ -420,7 +440,7 @@ const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
  * The argument list of the settings form, checked: the new list, or an error text.
- * A private row that comes without a value keeps the one stored under its id.
+ * A row that comes without a value keeps the one stored under its id.
  */
 function readArgs(rows, stored) {
   if (rows.length > 40) return 'Launch arguments: 40 at most';
@@ -429,12 +449,11 @@ function readArgs(rows, stored) {
     const name = typeof row?.name === 'string' ? row.name.trim() : '';
     if (!/^[+-][^\s"']{1,60}$/.test(name)) return `Launch argument "${name}": it starts with + or -, in one word`;
     const before = stored.find((a) => a.id === row.id);
-    const secret = row.private === true;
     let value;
     if (typeof row.value === 'string') value = row.value.trim().slice(0, 1000);
-    else if (secret && before?.private) value = before.value;
+    else if (before) value = before.value;
     else return `Launch argument ${name}: type its value`;
-    out.push({ id: before?.id ?? crypto.randomBytes(4).toString('hex'), name, value, private: secret });
+    out.push({ id: before?.id ?? crypto.randomBytes(4).toString('hex'), name, value });
   }
   return out;
 }
@@ -496,7 +515,23 @@ function applyConfig(cfg, input, isNew) {
   return null;
 }
 
+/** The settings a template gives a new server, completed with what its form asked for. */
+function fromTemplate(template, input) {
+  return {
+    name: input.name,
+    hostname: input.name,
+    game: template.game,
+    map: template.map,
+    // An optional argument left empty is left out: it would reach the game without its value.
+    args: template.args
+      .map((a) => ({ name: a.name, value: typeof input.args?.[a.name] === 'string' ? input.args[a.name].trim() : '', required: a.required }))
+      .filter((a) => a.required || a.value),
+  };
+}
+
 export function createServer(input, actor) {
+  const template = input.template ? getTemplate(input.template) : null;
+  if (input.template && !template) return { error: 'Unknown template' };
   const id = crypto.randomBytes(4).toString('hex');
   const cfg = { id, ...defaults(servers.size + 1) };
   // Pick free default ports.
@@ -505,9 +540,18 @@ export function createServer(input, actor) {
     cfg.port += 10;
     cfg.queryPort += 10;
   }
-  const error = applyConfig(cfg, input, true);
+  const error = applyConfig(cfg, template ? fromTemplate(template, input) : input, true);
   if (error) return { error };
   const inst = new ServerInstance(cfg);
+  const items = template?.workshop.filter((w) => input.workshop?.includes(w.id)) ?? [];
+  if (items.length) {
+    try {
+      const written = writeConfigFile(inst, 'workshop.json', JSON.stringify(items.map((w) => Number(w.id)), null, 2));
+      if (written.error) return written;
+    } catch (e) {
+      return { error: `Could not write workshop.json: ${e.message}` };
+    }
+  }
   servers.set(id, inst);
   save();
   audit(actor, 'server.create', cfg.name);

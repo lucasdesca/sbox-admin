@@ -1,4 +1,4 @@
-# Checks every push and pull request: syntax, lint, and that the web UI and the release files build.
+# Checks every push and pull request: syntax, game templates, lint, and that the web UI and the release files build.
 name: ci
 
 on:
@@ -25,6 +25,9 @@ jobs:
         run: |
           for f in src/*.js scripts/*.mjs; do node --check "$f"; done
           bash -n scripts/install.template.sh
+
+      - name: Check the game templates
+        run: npm run check:templates
 
       - name: Install the web UI's dependencies
         run: npm ci --prefix web

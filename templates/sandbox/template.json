@@ -1,0 +1,9 @@
+{
+  "name": "Sandbox",
+  "description": "The official s&box sandbox: build, spawn and play with physics. No key needed.",
+  "game": "facepunch.sandbox",
+  "map": "facepunch.flatgrass",
+  "note": "Starts on the Flatgrass map. Change it in Settings.",
+  "args": [],
+  "workshop": []
+}

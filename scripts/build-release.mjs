@@ -1,4 +1,4 @@
-// Builds what a release ships, from the panel (src, the built web UI, package.json):
+// Builds what a release ships, from the panel (src, templates, the built web UI, package.json):
 // - dist/install.sh: the Linux installer, with the panel packed inside, so one file piped from curl is enough.
 // - dist/sbox-admin-windows.zip: a folder to unpack and run, with the panel, Node.js and a launcher.
 // - dist/SHA256SUMS: the checksums of both, which a panel checks before it installs an update.
@@ -14,7 +14,7 @@ const dist = path.join(root, 'dist');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 /** The Node.js line both platforms run the panel with. */
 const NODE_MAJOR = 24;
-const panelPaths = ['package.json', 'LICENSE', 'src', 'web/dist'];
+const panelPaths = ['package.json', 'LICENSE', 'src', 'templates', 'web/dist'];
 
 if (!fs.existsSync(path.join(root, 'web', 'dist', 'index.html'))) {
   console.error('web/dist is missing: build the web UI first (npm run build does both).');
