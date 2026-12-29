@@ -176,6 +176,13 @@ export interface TemplateArg {
   link?: { label: string; url: string }
 }
 
+/** A Workshop addon a template puts forward. */
+export interface TemplateAddon {
+  id: string
+  /** Ticked from the start. */
+  default?: boolean
+}
+
 /** What a new server of a known game starts with (templates/<id>/template.json). */
 export interface GameTemplate {
   id: string
@@ -186,7 +193,7 @@ export interface GameTemplate {
   note: string
   cover: boolean
   args: TemplateArg[]
-  workshop: { id: string; name: string; description?: string }[]
+  workshop: TemplateAddon[]
 }
 
 /** A launch argument. Its value stays in the panel until someone asks to read it. */

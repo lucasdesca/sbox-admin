@@ -4,8 +4,8 @@ import { ArrowLeftIcon, LayoutTemplateIcon, PlusIcon, ServerIcon } from 'lucide-
 import { toast } from 'sonner'
 import { SecretInput } from '@/components/form/SecretInput'
 import { ArgHelp } from '@/components/server/ArgHelp'
+import { TemplateAddons } from '@/components/server/TemplateAddons'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -84,8 +84,8 @@ function BlankFields({ count }: { count: number }) {
 }
 
 function TemplateFields({ template }: { template: GameTemplate }) {
-  return (
-    <>
+  const fields = (
+    <div className="grid content-start gap-5">
       <Field id="add-name" name="name" label="Name" defaultValue={`My ${template.name} server`} required autoFocus hint="Also its name in the server list." />
       {template.args.map((a) => (
         <div key={a.name} className="grid gap-2">
@@ -94,22 +94,15 @@ function TemplateFields({ template }: { template: GameTemplate }) {
           <ArgHelp arg={a} />
         </div>
       ))}
-      {template.workshop.length > 0 && (
-        <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-medium">Workshop addons</legend>
-          {template.workshop.map((w) => (
-            <label key={w.id} className="flex cursor-pointer items-start gap-3 rounded-lg border bg-white/4 p-3">
-              <Checkbox name="workshop" value={w.id} defaultChecked className="mt-0.5" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-white">{w.name}</span>
-                {w.description && <span className="mt-0.5 block text-xs text-muted-foreground">{w.description}</span>}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
       {template.note && <p className="text-xs text-muted-foreground">{template.note}</p>}
-    </>
+    </div>
+  )
+  if (!template.workshop.length) return fields
+  return (
+    <div data-wide className="grid gap-6 md:grid-cols-2">
+      {fields}
+      <TemplateAddons addons={template.workshop} />
+    </div>
   )
 }
 
@@ -210,7 +203,7 @@ export function AddServerDialog({ children }: { children: React.ReactElement }) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={children} />
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl md:has-data-wide:max-w-4xl">
         <AddServer onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

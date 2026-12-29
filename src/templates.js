@@ -21,7 +21,7 @@ function check(t) {
     need(/^[+-][^\s"']{1,60}$/.test(a.name) && isText(a.label) && isText(a.help), 'an argument needs "name", "label" and "help"');
     need(!a.link || (isText(a.link.label) && /^https:\/\//.test(a.link.url)), `${a.name}: its link needs a "label" and an https "url"`);
   }
-  for (const w of t.workshop) need(/^\d+$/.test(w.id) && isText(w.name), 'a Workshop item needs "id" (digits, as a text) and "name"');
+  for (const w of t.workshop) need(isText(w.id) && /^\d+$/.test(w.id), 'a Workshop item needs an "id" (digits, as a text)');
 }
 
 function load() {

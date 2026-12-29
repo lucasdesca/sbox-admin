@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Section } from '@/components/layout/Section'
 import { CommentsNotice, EmptyState, Notice, PageSkeleton } from '@/components/layout/States'
 import { RawFileDialog } from '@/components/server/RawFileDialog'
+import { WorkshopPicture } from '@/components/server/WorkshopPicture'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -11,6 +12,7 @@ import { useLoad } from '@/hooks/use-load'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import type { ServerSummary, WorkshopItem } from '@/lib/types'
+import { workshopTitle, workshopUrl } from '@/lib/workshop'
 import { ServerHeader } from './ServerLayout'
 import { useServer } from './use-server'
 
@@ -21,20 +23,13 @@ const idFrom = (text: string) => text.trim().match(/(?:[?&]id=|^)(\d{6,20})(?:\D
 const fileText = (ids: string[]) => JSON.stringify(ids.map((id) => (Number.isSafeInteger(Number(id)) ? Number(id) : id)), null, 2)
 
 function Item({ id, details, first, last, onMove, onRemove }: { id: string; details: WorkshopItem | null | undefined; first: boolean; last: boolean; onMove: (by: number) => void; onRemove: () => void }) {
-  const title = details?.title ?? (details === undefined ? 'Loading…' : details && !details.ok ? 'Not found on the Workshop' : `Item ${id}`)
   return (
     <li className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-      {details?.preview ? (
-        <img src={details.preview} alt="" className="size-12 shrink-0 rounded-lg border object-cover" />
-      ) : (
-        <span className="grid size-12 shrink-0 place-items-center rounded-lg border bg-white/6 text-faint">
-          <PackageIcon className="size-5" />
-        </span>
-      )}
+      <WorkshopPicture details={details} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-white">{title}</p>
+        <p className="truncate text-sm font-medium text-white">{workshopTitle(id, details)}</p>
         <a
-          href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`}
+          href={workshopUrl(id)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground outline-none hover:text-white focus-visible:underline"
